@@ -1,11 +1,35 @@
 <?php
 /**
- * Configuration SMTP pour l'envoi d'emails
+ * Configuration Email — GreenBite
  * 
- * IMPORTANT: Ce fichier doit être modifié avec vos vraies informations SMTP
+ * Supports TWO modes:
+ *   1. RESEND (HTTP API) — for Render/production (SMTP ports are blocked)
+ *   2. SMTP (PHPMailer)  — for local development (XAMPP/WAMP)
+ * 
+ * Set EMAIL_PROVIDER=resend in Render environment variables.
+ * Locally it defaults to 'smtp' so your existing setup keeps working.
  */
 
-// Importer PHPMailer
+// ── Choose email provider ─────────────────────────────────────────────────────
+// Set to 'resend' on Render, defaults to 'smtp' for local dev
+define('EMAIL_PROVIDER', getenv('EMAIL_PROVIDER') ?: 'smtp');
+
+// ── Resend config (production on Render) ──────────────────────────────────────
+// Sign up free at https://resend.com — 100 emails/day on free tier
+define('RESEND_API_KEY', getenv('RESEND_API_KEY') ?: '');
+// Use 'onboarding@resend.dev' for testing, or your verified domain email
+define('RESEND_FROM',    getenv('RESEND_FROM')    ?: 'GreenBite <onboarding@resend.dev>');
+
+// ── SMTP config (local dev with PHPMailer) ────────────────────────────────────
+define('SMTP_HOST',       getenv('SMTP_HOST')       ?: 'smtp.gmail.com');
+define('SMTP_PORT',       (int)(getenv('SMTP_PORT') ?: 465));
+define('SMTP_USERNAME',   getenv('SMTP_USERNAME')   ?: '');
+define('SMTP_PASSWORD',   getenv('SMTP_PASSWORD')   ?: '');
+define('SMTP_FROM_EMAIL', getenv('SMTP_FROM_EMAIL') ?: getenv('SMTP_USERNAME') ?: '');
+define('SMTP_FROM_NAME',  getenv('SMTP_FROM_NAME')  ?: 'GreenBite');
+define('SMTP_ENCRYPTION', getenv('SMTP_ENCRYPTION') ?: 'ssl');
+
+// Import PHPMailer (only needed for SMTP mode, but safe to always load)
 require_once BASE_PATH . '/vendor/PHPMailer-master/src/Exception.php';
 require_once BASE_PATH . '/vendor/PHPMailer-master/src/PHPMailer.php';
 require_once BASE_PATH . '/vendor/PHPMailer-master/src/SMTP.php';
@@ -14,17 +38,8 @@ use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\SMTP;
 use PHPMailer\PHPMailer\Exception;
 
-// Configuration Gmail SMTP (exemple avec mot de passe d'application)
-define('SMTP_HOST', 'smtp.gmail.com');
-define('SMTP_PORT', 465); // Try port 465 with SSL
-define('SMTP_PASSWORD', 'fdsgjzgulcwyjsux'); // Remplacez par votre mot de passe d'application
-define('SMTP_USERNAME', 'hazem.marzougui@esprit.tn');  // Remplacez par votre email
-define('SMTP_FROM_EMAIL', 'hazem.marzougui@esprit.tn'); // Email expéditeur
-define('SMTP_FROM_NAME', 'NutriGreen');             // Nom de l'expéditeur
-define('SMTP_ENCRYPTION', 'ssl');                   // ssl pour port 465
-
 /**
- * Fonction pour envoyer un email via SMTP avec PHPMailer
+ * Envoyer un email — route automatiquement vers Resend ou SMTP
  * 
  * @param string $to Email du destinataire
  * @param string $subject Sujet de l'email
@@ -32,19 +47,76 @@ define('SMTP_ENCRYPTION', 'ssl');                   // ssl pour port 465
  * @return array ['success' => bool, 'message' => string]
  */
 function sendEmail($to, $subject, $body) {
-    // Vérifier que la configuration n'est pas par défaut
-    if (SMTP_USERNAME === 'votre-email@gmail.com') {
+    if (EMAIL_PROVIDER === 'resend') {
+        return sendEmailResend($to, $subject, $body);
+    }
+    return sendEmailSMTP($to, $subject, $body);
+}
+
+/**
+ * Envoyer via Resend HTTP API (works on Render — no SMTP ports needed)
+ */
+function sendEmailResend($to, $subject, $body) {
+    if (empty(RESEND_API_KEY)) {
         return [
-            'success' => false, 
-            'message' => 'Configuration SMTP non configurée. Veuillez modifier config/email.php avec vos informations.'
+            'success' => false,
+            'message' => 'Resend API key non configurée. Ajoutez RESEND_API_KEY dans les variables d\'environnement.'
+        ];
+    }
+
+    $payload = json_encode([
+        'from'    => RESEND_FROM,
+        'to'     => [$to],
+        'subject' => $subject,
+        'html'    => $body,
+    ]);
+
+    $ch = curl_init('https://api.resend.com/emails');
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => $payload,
+        CURLOPT_HTTPHEADER     => [
+            'Authorization: Bearer ' . RESEND_API_KEY,
+            'Content-Type: application/json',
+        ],
+        CURLOPT_TIMEOUT => 15,
+    ]);
+
+    $response = curl_exec($ch);
+    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlErr  = curl_error($ch);
+    curl_close($ch);
+
+    if ($curlErr) {
+        return ['success' => false, 'message' => 'Erreur cURL Resend: ' . $curlErr];
+    }
+
+    $result = json_decode($response, true);
+
+    if ($httpCode === 200 && !empty($result['id'])) {
+        return ['success' => true, 'message' => 'Email envoyé avec succès via Resend'];
+    }
+
+    $errMsg = $result['message'] ?? $result['error'] ?? 'Erreur Resend inconnue';
+    return ['success' => false, 'message' => 'Échec Resend (HTTP ' . $httpCode . '): ' . $errMsg];
+}
+
+/**
+ * Envoyer via SMTP/PHPMailer (local dev — XAMPP/WAMP)
+ */
+function sendEmailSMTP($to, $subject, $body) {
+    if (empty(SMTP_USERNAME)) {
+        return [
+            'success' => false,
+            'message' => 'Configuration SMTP non configurée. Ajoutez SMTP_USERNAME et SMTP_PASSWORD.'
         ];
     }
 
     $mail = new PHPMailer(true);
 
     try {
-        // Configuration SMTP avec debug
-        $mail->SMTPDebug = 0; // Mettre à 2 pour voir les erreurs détaillées
+        $mail->SMTPDebug = 0;
         $mail->isSMTP();
         $mail->Host       = SMTP_HOST;
         $mail->SMTPAuth   = true;
@@ -53,7 +125,6 @@ function sendEmail($to, $subject, $body) {
         $mail->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS;
         $mail->Port       = SMTP_PORT;
         
-        // Options supplémentaires pour Gmail
         $mail->SMTPOptions = array(
             'ssl' => array(
                 'verify_peer' => false,
@@ -62,11 +133,9 @@ function sendEmail($to, $subject, $body) {
             )
         );
 
-        // Destinataires
         $mail->setFrom(SMTP_FROM_EMAIL, SMTP_FROM_NAME);
         $mail->addAddress($to);
 
-        // Contenu
         $mail->isHTML(true);
         $mail->Subject = $subject;
         $mail->Body    = $body;

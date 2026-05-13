@@ -1,0 +1,73 @@
+services:
+  - type: web
+    name: greenbite
+    runtime: docker
+    # Render will auto-detect the Dockerfile at project root
+    dockerfilePath: ./Dockerfile
+    plan: free
+    # Health check — Render pings this to confirm the service is up
+    healthCheckPath: /
+    envVars:
+      # App URL — Render sets this automatically, but we define it for our code
+      - key: APP_URL
+        value: https://greenbite.onrender.com  # ← change to your actual Render URL
+
+      # Database — copy values from your Railway MySQL dashboard
+      - key: DB_HOST
+        sync: false  # means: set manually in Render dashboard (secret)
+      - key: DB_PORT
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASS
+        sync: false
+
+      # SMTP Email
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "465"
+      - key: SMTP_ENCRYPTION
+        value: ssl
+      - key: SMTP_FROM_NAME
+        value: GreenBite
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM_EMAIL
+        sync: false
+
+      # Google OAuth
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+
+      # Stripe
+      - key: STRIPE_PUBLISHABLE_KEY
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+
+      # Mapbox
+      - key: MAPBOX_TOKEN
+        sync: false
+
+      # reCAPTCHA (test keys pre-filled — replace with real ones in dashboard)
+      - key: RECAPTCHA_SITE_KEY
+        value: 6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI
+      - key: RECAPTCHA_SECRET_KEY
+        value: 6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe
+
+      # Nutrition APIs
+      - key: USDA_API_KEY
+        sync: false
+      - key: SPOONACULAR_API_KEY
+        sync: false
+
+      # OpenRouter AI
+      - key: OPENROUTER_API_KEY
+        sync: false

@@ -5,18 +5,20 @@ class Database {
     private $pdo;
 
     private function __construct() {
-        $host = 'localhost';
-        $dbname = 'greenbite';
-        $user = 'root';
-        $pass = '';
+        // Read from environment variables (set in Render dashboard or .env)
+        $host   = getenv('DB_HOST')   ?: 'localhost';
+        $port   = getenv('DB_PORT')   ?: '3306';
+        $dbname = getenv('DB_NAME')   ?: 'greenbite';
+        $user   = getenv('DB_USER')   ?: 'root';
+        $pass   = getenv('DB_PASS')   ?: '';
 
         try {
             $this->pdo = new PDO(
-                "mysql:host=$host;dbname=$dbname;charset=utf8",
+                "mysql:host=$host;port=$port;dbname=$dbname;charset=utf8",
                 $user,
                 $pass,
                 [
-                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                    PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
                     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
                 ]
             );
@@ -25,7 +27,6 @@ class Database {
         }
     }
 
- 
     public static function getInstance() {
         if (!self::$instance) {
             self::$instance = new self();

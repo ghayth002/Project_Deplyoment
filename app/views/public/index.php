@@ -17,7 +17,9 @@ setlocale(LC_TIME, 'fr_FR.UTF-8', 'fra', 'french');
 // Chemin de base du projet
 define('BASE_PATH', dirname(dirname(dirname(__DIR__))));
 define('BASE_URL', '');
-define('FULL_BASE_URL', 'http://' . ($_SERVER['HTTP_HOST'] ?? 'localhost:8000'));
+// Detect HTTPS — Render (and most proxies) sets X-Forwarded-Proto
+$_scheme = (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https') ? 'https' : 'http';
+define('FULL_BASE_URL', getenv('APP_URL') ?: ($_scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost:8000')));
 
 // Charger la configuration de la base de données
 require_once BASE_PATH . '/config/database.php';

@@ -18,8 +18,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 
-define('OR_KEY', '');
+define('OR_KEY', getenv('OPENROUTER_API_KEY') ?: '');
 define('OR_URL', 'https://openrouter.ai/api/v1/chat/completions');
+define('OR_REFERER', getenv('APP_URL') ?: 'http://localhost:8000');
 
 // ── Diagnostic endpoints ──────────────────────────────────────────────────────
 if (isset($_GET['test'])) {
@@ -66,7 +67,7 @@ if (isset($_GET['debug'])) {
         CURLOPT_HTTPHEADER => [
             'Authorization: Bearer ' . OR_KEY,
             'Content-Type: application/json',
-            'HTTP-Referer: http://localhost:8000',
+            'HTTP-Referer: ' . OR_REFERER,
             'X-Title: GreenBite',
         ],
         CURLOPT_POSTFIELDS => json_encode($body),
@@ -157,7 +158,7 @@ function callModel(string $model, array $bodyBase): array
         CURLOPT_HTTPHEADER => [
             'Authorization: Bearer ' . OR_KEY,
             'Content-Type: application/json',
-            'HTTP-Referer: http://localhost:8000',
+            'HTTP-Referer: ' . OR_REFERER,
             'X-Title: GreenBite',
         ],
         CURLOPT_POSTFIELDS => json_encode($body),

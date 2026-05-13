@@ -1,0 +1,21 @@
+# Git
+.git
+.gitignore
+
+# Local dev only
+start.bat
+*.bat
+
+# Environment files (never in image)
+.env
+.env.local
+.env.*.local
+
+# IDE / OS
+.vscode
+.idea
+*.DS_Store
+Thumbs.db
+
+# Logs
+*.log

@@ -8,11 +8,10 @@
  * 3. Remplacer les valeurs ci-dessous
  */
 
-// Clé du site (à utiliser dans le frontend)
-define('RECAPTCHA_SITE_KEY', '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI');
-
-// Clé secrète (à utiliser dans le backend)
-define('RECAPTCHA_SECRET_KEY', '6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe');
+// Read from environment variables — set in Render dashboard or local .env
+// Fallback to Google's public test keys (always pass — for local dev only)
+define('RECAPTCHA_SITE_KEY',   getenv('RECAPTCHA_SITE_KEY')   ?: '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI');
+define('RECAPTCHA_SECRET_KEY', getenv('RECAPTCHA_SECRET_KEY') ?: '6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe');
 
 // Version reCAPTCHA (v2)
 define('RECAPTCHA_VERSION', 'v2');

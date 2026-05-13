@@ -1,0 +1,36 @@
+# =============================================
+# GreenBite — .gitignore
+# =============================================
+
+# Environment secrets — NEVER commit these
+.env
+.env.local
+.env.*.local
+RENDER_ENV_VARS.txt
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+/logs/
+
+# Uploaded assets (user-generated content — too large for git)
+app/views/public/assets/avatars/*.jpg
+app/views/public/assets/avatars/*.png
+app/views/public/assets/avatars/*.jpeg
+app/views/public/assets/avatars/*.gif
+app/views/public/assets/avatars/*.webp
+app/views/public/assets/products/*.jpg
+app/views/public/assets/products/*.png
+
+# PHP cache
+*.cache

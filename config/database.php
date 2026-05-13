@@ -13,14 +13,19 @@ class Database {
 
         $dsn = "mysql:host=$host;port=$port;dbname=$dbname;charset=utf8mb4";
 
-        // NOTE: Do NOT use ATTR_PERSISTENT with Railway proxy (viaduct)
-        // It causes 'server gone away' because the proxy drops idle connections
+        // NOTE: Do NOT use ATTR_PERSISTENT with proxied databases
         $options = [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_TIMEOUT            => 15,
             PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4",
         ];
+
+        // TiDB Cloud Serverless requires SSL
+        if (strpos($host, 'tidbcloud') !== false) {
+            $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
+            $options[PDO::MYSQL_ATTR_SSL_CA] = '/etc/ssl/certs/ca-certificates.crt';
+        }
 
         $attempts = 0;
         $maxAttempts = 3;

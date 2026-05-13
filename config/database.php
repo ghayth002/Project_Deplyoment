@@ -5,7 +5,6 @@ class Database {
     private $pdo;
 
     private function __construct() {
-        // Read from environment variables (set in Render dashboard or .env)
         $host   = getenv('DB_HOST')   ?: 'localhost';
         $port   = getenv('DB_PORT')   ?: '3306';
         $dbname = getenv('DB_NAME')   ?: 'greenbite';
@@ -14,36 +13,42 @@ class Database {
 
         $dsn = "mysql:host=$host;port=$port;dbname=$dbname;charset=utf8mb4";
 
+        // NOTE: Do NOT use ATTR_PERSISTENT with Railway proxy (viaduct)
+        // It causes 'server gone away' because the proxy drops idle connections
         $options = [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_TIMEOUT            => 10,
-            PDO::ATTR_PERSISTENT         => true,   // Keep connection alive
-            PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4, wait_timeout=28800",
+            PDO::ATTR_TIMEOUT            => 15,
+            PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4",
         ];
 
-        // Enable SSL for remote connections (Railway, etc.)
-        if ($host !== 'localhost' && $host !== '127.0.0.1') {
-            $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
-        }
+        $attempts = 0;
+        $maxAttempts = 3;
 
-        try {
-            $this->pdo = new PDO($dsn, $user, $pass, $options);
-        } catch (PDOException $e) {
-            die("Erreur de connexion à la base de données : " . $e->getMessage());
+        while ($attempts < $maxAttempts) {
+            try {
+                $this->pdo = new PDO($dsn, $user, $pass, $options);
+                break; // Success — exit loop
+            } catch (PDOException $e) {
+                $attempts++;
+                if ($attempts >= $maxAttempts) {
+                    die("Erreur de connexion à la base de données : " . $e->getMessage());
+                }
+                usleep(500000); // Wait 0.5s before retrying
+            }
         }
     }
 
     public static function getInstance() {
-        // Reset instance if connection was lost (MySQL gone away)
-        if (self::$instance) {
+        // Ping existing connection — reconnect if dropped
+        if (self::$instance !== null) {
             try {
                 self::$instance->pdo->query('SELECT 1');
             } catch (PDOException $e) {
-                self::$instance = null; // Force reconnect
+                self::$instance = null; // Force a fresh connection
             }
         }
-        if (!self::$instance) {
+        if (self::$instance === null) {
             self::$instance = new self();
         }
         return self::$instance->pdo;
